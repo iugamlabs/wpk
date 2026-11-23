@@ -2,19 +2,19 @@
 
 # WPK — Windows Package Kit
 
-A lightweight Windows CLI to find, locate, and upgrade installed apps. WPK brings together installation records from Scoop, WinGet, and the Windows registry.
+A lightweight Windows CLI to find, locate, and upgrade installed apps and global tools. WPK brings together installation records from Scoop, WinGet, the Windows registry, npm, uv, and the .NET CLI.
 
 ## Features
 
 - Search installed apps by name or ID and view their details.
 - Find installation folders or open them in File Explorer.
-- Upgrade apps through Scoop or WinGet, with a preview before you run.
+- Preview and delegate upgrades to Scoop, WinGet, npm, `uv tool`, or `dotnet tool`.
 - Export inventory as JSON and diagnose unavailable sources.
 
 ## Requirements
 
 - Windows x64. The framework-dependent download requires the .NET 10 Runtime.
-- Scoop and WinGet are optional. Available sources continue to work if either is missing.
+- Package managers are optional. Global tool inventory uses the npm, uv, and .NET SDK available in the current environment.
 - CLI help and human-readable output are currently in Chinese.
 
 ## Installation
@@ -58,6 +58,7 @@ For `.exe` assets, rename to `wpk.exe` and place on your `PATH`. To enable WinGe
 wpk find git
 wpk where 7zip --exact
 wpk up typora --dry-run
+wpk up ruff --via uv --dry-run
 wpk ls --all --json
 wpk --help
 ```

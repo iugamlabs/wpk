@@ -2,19 +2,19 @@
 
 # WPK — Windows Package Kit
 
-轻量级 Windows 软件查询、定位与升级工具。WPK 汇总 Scoop、WinGet 和 Windows 注册表中的安装记录，提供统一的命令行入口。
+轻量级 Windows 软件及全局工具查询、定位与升级工具。WPK 汇总 Scoop、WinGet、Windows 注册表、npm、uv 和 .NET CLI 的安装记录，提供统一的命令行入口。
 
 ## 主要功能
 
 - 按名称或 ID 搜索已安装软件，查看详情。
 - 定位安装目录，或用资源管理器打开。
-- 通过 Scoop 或 WinGet 升级软件，支持执行前预览。
+- 通过 Scoop、WinGet、npm、`uv tool` 或 `dotnet tool` 升级，支持执行前预览。
 - 将软件清单导出为 JSON，诊断不可用的信息来源。
 
 ## 运行要求
 
 - Windows x64。框架依赖版需要 .NET 10 Runtime。
-- Scoop 和 WinGet 均为可选项，缺少其中一个时，其他可用来源仍可工作。
+- 各包管理器均为可选项。全局工具清单使用当前环境可用的 npm、uv 和 .NET SDK。
 - CLI 帮助和面向用户的输出目前为中文。
 
 ## 安装
@@ -58,6 +58,7 @@ Scoop 安装 Windows x64 Native AOT 版。后续可用 `scoop update wpk` 升级
 wpk find git
 wpk where 7zip --exact
 wpk up typora --dry-run
+wpk up ruff --via uv --dry-run
 wpk ls --all --json
 wpk --help
 ```

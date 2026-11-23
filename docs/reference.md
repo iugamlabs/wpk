@@ -12,7 +12,7 @@
 | `wpk open <name>` | 用资源管理器打开唯一实例的安装目录 |
 | `wpk ls` | 按安装归属列出实例，默认隐藏归属未知的实例 |
 | `wpk up <name>` | 按管理归属选择升级方式；别名为 `update`、`upgrade` |
-| `wpk doctor` | 检查环境、CLI、Scoop 根目录和各信息来源 |
+| `wpk doctor` | 检查环境、CLI、管理器和各信息来源 |
 
 ```powershell
 wpk vscode
@@ -30,7 +30,7 @@ wpk find typora -v              # -v/--verbose：完整实例 ID 和诊断
 wpk find -- ls                  # 查询名恰好为命令名时，显式使用 find
 ```
 
-搜索字段包括名称、原生包 ID、实例 ID，以及 Scoop manifest 中的命令别名。优先显示完整匹配、前缀和包含匹配；只有没有这些结果时才回退到子序列模糊匹配。`--exact` 仅接受完整名称或 ID，忽略大小写。多个模糊结果不会因为第一条得分更高而自动被选中。
+搜索字段包括名称、原生包 ID、实例 ID 和已知命令别名。优先显示完整匹配、前缀和包含匹配；只有没有这些结果时才回退到子序列模糊匹配。`--exact` 接受完整名称、ID 或别名，忽略大小写。多个模糊结果不会因为第一条得分更高而自动被选中。
 
 操作选择时，精确实例 ID 优先，其次是唯一的精确名称、包 ID 或别名；部分匹配不会挤掉精确结果。例如已经识别到 Typora 的 `appmakes.Typora` 时，`wpk update typora` 会直接使用该包 ID，而不是将查询词传给 WinGet。
 
@@ -43,7 +43,7 @@ wpk find -- ls                  # 查询名恰好为命令名时，显式使用 
 | `--exact` | 精确匹配，适用于带查询的命令 |
 | `--scope user\|machine` | 按安装范围筛选；不用于更改或猜测范围 |
 | `-a`, `--all` | 显示归属未知的实例，仅用于 `ls`，可与 `--scope` 一起使用 |
-| `--via scoop\|winget` | 显式选择已有识别关系的管理器，仅 `up` |
+| `--via scoop\|winget\|npm\|uv\|dotnet` | 显式选择已有识别关系的管理器，仅 `up` |
 | `--dry-run` | 返回决策、程序路径及参数，不弹出确认或启动升级，仅 `up` 及其别名 |
 | `--` | 后续内容全部作为查询文字 |
 
@@ -54,6 +54,16 @@ wpk find -- ls                  # 查询名恰好为命令名时，显式使用 
 `wpk ls` 按安装归属排序，同一归属内按软件名称排序。有未知归属的实例被隐藏时，会提示隐藏数量和查看方式。使用 `wpk ls --all` 或 `wpk ls -a` 时，未知项排在末尾。
 
 `where`、`open`、`up` 都要求明确的安装实例。交互终端中，多个结果会显示选择列表，包含版本、范围、归属和目录；第一项为“取消”。非交互环境或 dry-run 遇到多个候选时，返回歧义并列出完整 ID，例如 `wpk where registry:0123456789abcdef0123 --exact`。这是示例 ID，实际值由本机安装身份生成。合并前任意一条观察记录的 ID 也可用于精确选择。
+
+## 全局工具
+
+| 管理器 | 清单范围 | 升级行为 |
+| --- | --- | --- |
+| npm | 当前 npm 全局 prefix 下的顶层包。项目依赖和其他 Node 环境不纳入清单。 | 使用 `npm update --global --prefix <prefix> -- <package>`。链接包或无法核实原包名的包可查询，升级由用户通过原安装方式处理。 |
+| uv | `uv tool list` 列出的持久工具环境。不包含项目环境或临时 `uvx` 环境。 | 使用 `uv tool upgrade <package>`，固定工具目录和命令目录，版本约束由 uv 处理。 |
+| .NET | `dotnet tool list --global` 列出的当前用户工具。不包含项目 manifest 或自定义 `--tool-path` 工具。 | 使用 `dotnet tool update --global <package>`，固定当前 CLI 用户目录。需要 .NET SDK。 |
+
+工具可按包 ID 或已知命令名查询。安装目录已知时，`where` 返回包或工具环境目录。对于 npm 自定义 prefix，用户或机器范围可能显示为未知，升级仍可固定到该 prefix。Windows 上 WPK 支持 `npm.exe` 和能定位到 `npm-cli.js` 的标准 `npm.cmd`。
 
 ## 升级规则
 
