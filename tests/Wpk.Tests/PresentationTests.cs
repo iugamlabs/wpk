@@ -34,7 +34,13 @@ public sealed class PresentationTests
         using var console = new TestConsole().Width(120);
         using var error = new TestConsole();
         var renderer = new SpectreRenderer(console, error);
-        var item = Fixtures.Instance(Fixtures.Winget() with { Name = "中文软件", DirectoryPath = @"C:\Program Files\软件\long folder name\current" });
+        var item = Fixtures.Instance(
+            Fixtures.Winget() with
+            {
+                Name = "中文软件",
+                DirectoryPath = @"C:\Program Files\软件\long folder name\current",
+            }
+        );
         renderer.List([item], true);
         renderer.Details(item, true);
         Assert.Contains(item.Id, console.Output);
@@ -49,7 +55,11 @@ public sealed class PresentationTests
         using var console = new TestConsole().Width(32).SupportsUnicode(true);
         using var error = new TestConsole();
         var renderer = new SpectreRenderer(console, error);
-        var record = Fixtures.Record() with { Name = "[red]中文软件", DirectoryPath = @"C:\" + new string('a', 200) };
+        var record = Fixtures.Record() with
+        {
+            Name = "[red]中文软件",
+            DirectoryPath = @"C:\" + new string('a', 200),
+        };
         renderer.Details(Fixtures.Instance(record), false);
         Assert.Contains("[red]", console.Output);
         Assert.DoesNotContain('\u001b', console.Output);
@@ -61,8 +71,11 @@ public sealed class PresentationTests
         using var console = new TestConsole().Width(180);
         using var error = new TestConsole().Width(180);
         var renderer = new SpectreRenderer(console, error);
-        Diagnostic[] diagnostics = [new("winget", "sourceAgreementRequired", new string('x', 300), Repository: "msstore"),
-            new("upgrade", "ownershipConflict", "安装归属证据冲突", DiagnosticSeverity.Error)];
+        Diagnostic[] diagnostics =
+        [
+            new("winget", "sourceAgreementRequired", new string('x', 300), Repository: "msstore"),
+            new("upgrade", "ownershipConflict", "安装归属证据冲突", DiagnosticSeverity.Error),
+        ];
         renderer.Diagnostics(diagnostics, false, false);
         Assert.Contains("msstore", error.Output);
         Assert.Contains("wpk doctor", error.Output);
@@ -76,12 +89,21 @@ public sealed class PresentationTests
     public void NoColorAndRedirectedContextsNeverEmitAnsi()
     {
         // Spectre treats CI/TERM as ANSI-capable even with AnsiSupport.No; pin env like Actions.
-        using var ci = new EnvVarScope(("CI", "true"), ("GITHUB_ACTIONS", "true"), ("TERM", "xterm"), ("FORCE_COLOR", "1"));
+        using var ci = new EnvVarScope(
+            ("CI", "true"),
+            ("GITHUB_ACTIONS", "true"),
+            ("TERM", "xterm"),
+            ("FORCE_COLOR", "1")
+        );
         foreach (var terminal in new[] { false, true })
         {
-            var output = new StringWriter(); var error = new StringWriter();
+            var output = new StringWriter();
+            var error = new StringWriter();
             var context = new TerminalContext(output, error, terminal, false, noColor: true);
-            new SpectreRenderer(context.Output, context.Error).List([Fixtures.Instance(Fixtures.Winget())], false);
+            new SpectreRenderer(context.Output, context.Error).List(
+                [Fixtures.Instance(Fixtures.Winget())],
+                false
+            );
             Assert.False(context.Output.Profile.Capabilities.Ansi);
             Assert.False(context.Interactive);
             Assert.DoesNotContain('\u001b', output.ToString());
@@ -91,11 +113,24 @@ public sealed class PresentationTests
     [Fact]
     public async Task NonAnimatedStatusRunsTheActionOnceWithoutWritingToStdout()
     {
-        using var console = new TestConsole(); using var error = new TestConsole();
+        using var console = new TestConsole();
+        using var error = new TestConsole();
         var renderer = new SpectreRenderer(console, error);
         var calls = 0;
-        Assert.Equal(42, await renderer.StatusAsync("正在读取", () => { calls++; return Task.FromResult(42); }, true));
-        Assert.Equal(1, calls); Assert.Equal("", console.Output);
+        Assert.Equal(
+            42,
+            await renderer.StatusAsync(
+                "正在读取",
+                () =>
+                {
+                    calls++;
+                    return Task.FromResult(42);
+                },
+                true
+            )
+        );
+        Assert.Equal(1, calls);
+        Assert.Equal("", console.Output);
     }
 
     [Fact]
@@ -106,7 +141,8 @@ public sealed class PresentationTests
         cancelConsole.Input.PushKey(ConsoleKey.Enter);
         Assert.Null(await new SpectreInteraction(cancelConsole, true).SelectAsync([item], default));
         using var console = new TestConsole().Interactive().Width(160);
-        console.Input.PushKey(ConsoleKey.DownArrow); console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.Enter);
         var selected = await new SpectreInteraction(console, true).SelectAsync([item], default);
         Assert.Equal(item.Id, selected!.Id);
         Assert.Contains("归属", console.Output);
@@ -120,7 +156,10 @@ public sealed class PresentationTests
     {
         using var console = new TestConsole().Interactive();
         console.Input.PushTextWithEnter(input);
-        Assert.Equal(expected, await new SpectreInteraction(console, true).ConfirmUpgradeAsync(Preview(), default));
+        Assert.Equal(
+            expected,
+            await new SpectreInteraction(console, true).ConfirmUpgradeAsync(Preview(), default)
+        );
     }
 
     [Fact]
@@ -128,7 +167,12 @@ public sealed class PresentationTests
     {
         using var console = new TestConsole().Interactive();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-        Assert.False(await new SpectreInteraction(console, true).ConfirmUpgradeAsync(Preview(), cancellation.Token));
+        Assert.False(
+            await new SpectreInteraction(console, true).ConfirmUpgradeAsync(
+                Preview(),
+                cancellation.Token
+            )
+        );
     }
 
     [Theory]
@@ -142,50 +186,102 @@ public sealed class PresentationTests
     public async Task FrameworkHelpAndErrorsUsePureJsonEnvelopes(params string[] args)
     {
         // Put the transport option before '--'; after it, '--json' is literal input.
-        var transportArgs = args.Contains("--") ? new[] { "--json" }.Concat(args.Where(a => a != "--json")).ToArray() : args;
-        var output = new StringWriter(); var error = new StringWriter(); var inventory = new FakeInventory(Fixtures.Snapshot());
-        var app = new CliApplication(inventory, [], new FakeRunner(), new FakeOpener(), output, error);
+        var transportArgs = args.Contains("--")
+            ? new[] { "--json" }.Concat(args.Where(a => a != "--json")).ToArray()
+            : args;
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var inventory = new FakeInventory(Fixtures.Snapshot());
+        var app = new CliApplication(
+            inventory,
+            [],
+            new FakeRunner(),
+            new FakeOpener(),
+            output,
+            error
+        );
         await app.RunAsync(transportArgs);
         using var json = JsonDocument.Parse(output.ToString());
         Assert.Equal(1, json.RootElement.GetProperty("schemaVersion").GetInt32());
         Assert.DoesNotContain('\u001b', output.ToString());
-        Assert.Equal("", error.ToString()); Assert.Equal(0, inventory.Calls);
+        Assert.Equal("", error.ToString());
+        Assert.Equal(0, inventory.Calls);
     }
 
     [Fact]
     public async Task CommandFirstOptionsAndEscapedLiteralsFollowCafConventions()
     {
         CliOptions? parsed = null;
-        Task<int> Capture(CliOptions options, CancellationToken _) { parsed = options; return Task.FromResult(0); }
-        await CommandLine.InvokeAsync(["update", "--json", "--scope", "user", "Typora"], Capture, default);
-        Assert.Equal("up", parsed!.Command); Assert.True(parsed.Json); Assert.Equal(InstallScope.User, parsed.Scope);
-        await CommandLine.InvokeAsync(["find", "before", "--", "--json", "--help"], Capture, default);
-        Assert.Equal("before --json --help", parsed!.Query); Assert.False(parsed.Json);
+        Task<int> Capture(CliOptions options, CancellationToken _)
+        {
+            parsed = options;
+            return Task.FromResult(0);
+        }
+        await CommandLine.InvokeAsync(
+            ["update", "--json", "--scope", "user", "Typora"],
+            Capture,
+            default
+        );
+        Assert.Equal("up", parsed!.Command);
+        Assert.True(parsed.Json);
+        Assert.Equal(InstallScope.User, parsed.Scope);
+        await CommandLine.InvokeAsync(
+            ["find", "before", "--", "--json", "--help"],
+            Capture,
+            default
+        );
+        Assert.Equal("before --json --help", parsed!.Query);
+        Assert.False(parsed.Json);
     }
 
     [Fact]
     public async Task VersionFlagUsesTheVersionJsonField()
     {
         var output = new StringWriter();
-        var app = new CliApplication(new FakeInventory(Fixtures.Snapshot()), [], new FakeRunner(), new FakeOpener(), output, new StringWriter());
+        var app = new CliApplication(
+            new FakeInventory(Fixtures.Snapshot()),
+            [],
+            new FakeRunner(),
+            new FakeOpener(),
+            output,
+            new StringWriter()
+        );
         Assert.Equal(0, await app.RunAsync(["--version", "--json"]));
         using var json = JsonDocument.Parse(output.ToString());
-        Assert.Equal(CommandLine.Version, json.RootElement.GetProperty("data").GetProperty("version").GetString());
+        Assert.Equal(
+            CommandLine.Version,
+            json.RootElement.GetProperty("data").GetProperty("version").GetString()
+        );
     }
 
     [Fact]
     public async Task ShortVerboseFlagIsVerboseNotVersion()
     {
         CliOptions? parsed = null;
-        await CommandLine.InvokeAsync(["ls", "-v"], (options, _) => { parsed = options; return Task.FromResult(0); }, default);
+        await CommandLine.InvokeAsync(
+            ["ls", "-v"],
+            (options, _) =>
+            {
+                parsed = options;
+                return Task.FromResult(0);
+            },
+            default
+        );
         Assert.Equal("ls", parsed!.Command);
         Assert.True(parsed.Verbose);
     }
 
     private static UpgradePreview Preview()
     {
-        var record = Fixtures.Winget(); var item = Fixtures.Instance(record);
-        return new(item, new(false, "confirmationRequired", "来源未知", record.UpgradeTarget),
-            new("winget.exe", ["upgrade", "--id", "Vendor.App"]), true, true, false);
+        var record = Fixtures.Winget();
+        var item = Fixtures.Instance(record);
+        return new(
+            item,
+            new(false, "confirmationRequired", "来源未知", record.UpgradeTarget),
+            new("winget.exe", ["upgrade", "--id", "Vendor.App"]),
+            true,
+            true,
+            false
+        );
     }
 }

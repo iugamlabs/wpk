@@ -4,8 +4,17 @@ using Wpk.Core;
 
 namespace Wpk.Cli;
 
-public sealed record CliOptions(string Command, string? Query, bool Json, bool Exact,
-    InstallScope? Scope, PackageManagerKind? Via, bool DryRun, bool Verbose = false, bool All = false);
+public sealed record CliOptions(
+    string Command,
+    string? Query,
+    bool Json,
+    bool Exact,
+    InstallScope? Scope,
+    PackageManagerKind? Via,
+    bool DryRun,
+    bool Verbose = false,
+    bool All = false
+);
 
 public sealed record CommandRunResult(int ExitCode, string Text, bool Executed, bool Version);
 
@@ -21,8 +30,9 @@ public static class CommandLine
 
     private static string ReadVersion()
     {
-        var informational = typeof(CommandLine).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var informational = typeof(CommandLine)
+            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
         if (!string.IsNullOrWhiteSpace(informational))
         {
             var plus = informational.IndexOf('+');
@@ -33,13 +43,26 @@ public static class CommandLine
     }
 
     private static readonly HashSet<string> Commands =
-        ["query", "find", "where", "open", "ls", "up", "update", "upgrade", "doctor"];
+    [
+        "query",
+        "find",
+        "where",
+        "open",
+        "ls",
+        "up",
+        "update",
+        "upgrade",
+        "doctor",
+    ];
 
     public static bool HasFlag(string[] args, string flag) =>
         args.TakeWhile(a => a != "--").Contains(flag);
 
-    public static async Task<CommandRunResult> InvokeAsync(string[] args,
-        Func<CliOptions, CancellationToken, Task<int>> execute, CancellationToken cancellationToken)
+    public static async Task<CommandRunResult> InvokeAsync(
+        string[] args,
+        Func<CliOptions, CancellationToken, Task<int>> execute,
+        CancellationToken cancellationToken
+    )
     {
         var dispatch = new CommandDispatch(execute);
         var capture = new StringWriter();
@@ -62,12 +85,17 @@ public static class CommandLine
 
             Environment.ExitCode = 0;
             var app = ConsoleApp.Create();
-            app.ConfigureGlobalOptions((ref ConsoleApp.GlobalOptionsBuilder builder) =>
-            {
-                var json = builder.AddGlobalOption<bool>("--json", "输出版本化 JSON，禁用交互");
-                var verbose = builder.AddGlobalOption<bool>("-v|--verbose", "显示实例 ID、原始证据和完整诊断");
-                return new GlobalFlags(json, verbose);
-            });
+            app.ConfigureGlobalOptions(
+                (ref ConsoleApp.GlobalOptionsBuilder builder) =>
+                {
+                    var json = builder.AddGlobalOption<bool>("--json", "输出版本化 JSON，禁用交互");
+                    var verbose = builder.AddGlobalOption<bool>(
+                        "-v|--verbose",
+                        "显示实例 ID、原始证据和完整诊断"
+                    );
+                    return new GlobalFlags(json, verbose);
+                }
+            );
             app.Add<WpkCommands>();
             await app.RunAsync(routed, cancellationToken);
             var exit = dispatch.Executed ? dispatch.LastExitCode : Environment.ExitCode;
@@ -89,9 +117,12 @@ public static class CommandLine
     /// </summary>
     private static string[] Normalize(string[] args)
     {
-        if (args.Length == 0) return args;
-        if (args[0] == "--") return ["query", .. args];
-        if (args[0].StartsWith('-')) return args;
+        if (args.Length == 0)
+            return args;
+        if (args[0] == "--")
+            return ["query", .. args];
+        if (args[0].StartsWith('-'))
+            return args;
         return Commands.Contains(args[0]) ? args : ["query", .. args];
     }
 }
@@ -129,8 +160,8 @@ internal sealed class WpkCommands
         CancellationToken cancellationToken,
         bool exact = false,
         string? scope = null,
-        [Argument] string? name = null) =>
-        Lookup("query", name, exact, scope, context, cancellationToken);
+        [Argument] string? name = null
+    ) => Lookup("query", name, exact, scope, context, cancellationToken);
 
     /// <summary>查找软件安装记录</summary>
     /// <param name="name">软件名称、包 ID 或实例 ID；多词名称请加引号</param>
@@ -142,8 +173,8 @@ internal sealed class WpkCommands
         CancellationToken cancellationToken,
         bool exact = false,
         string? scope = null,
-        [Argument] string? name = null) =>
-        Lookup("find", name, exact, scope, context, cancellationToken);
+        [Argument] string? name = null
+    ) => Lookup("find", name, exact, scope, context, cancellationToken);
 
     /// <summary>定位安装目录</summary>
     /// <param name="name">软件名称、包 ID 或实例 ID；多词名称请加引号</param>
@@ -155,8 +186,8 @@ internal sealed class WpkCommands
         CancellationToken cancellationToken,
         bool exact = false,
         string? scope = null,
-        [Argument] string? name = null) =>
-        Lookup("where", name, exact, scope, context, cancellationToken);
+        [Argument] string? name = null
+    ) => Lookup("where", name, exact, scope, context, cancellationToken);
 
     /// <summary>打开安装目录</summary>
     /// <param name="name">软件名称、包 ID 或实例 ID；多词名称请加引号</param>
@@ -168,8 +199,8 @@ internal sealed class WpkCommands
         CancellationToken cancellationToken,
         bool exact = false,
         string? scope = null,
-        [Argument] string? name = null) =>
-        Lookup("open", name, exact, scope, context, cancellationToken);
+        [Argument] string? name = null
+    ) => Lookup("open", name, exact, scope, context, cancellationToken);
 
     /// <summary>按安装归属列出已安装软件，默认隐藏归属未知的实例</summary>
     /// <param name="scope">安装范围：user 或 machine</param>
@@ -179,13 +210,27 @@ internal sealed class WpkCommands
         ConsoleAppContext context,
         CancellationToken cancellationToken,
         string? scope = null,
-        bool all = false)
+        bool all = false
+    )
     {
         RejectExtras("ls", context);
         var flags = Flags(context);
-        return CommandGate.RequireDispatch().ExecuteAsync(
-            new("ls", null, flags.Json, false, ParseScope(scope), null, false, flags.Verbose, All: all),
-            cancellationToken);
+        return CommandGate
+            .RequireDispatch()
+            .ExecuteAsync(
+                new(
+                    "ls",
+                    null,
+                    flags.Json,
+                    false,
+                    ParseScope(scope),
+                    null,
+                    false,
+                    flags.Verbose,
+                    All: all
+                ),
+                cancellationToken
+            );
     }
 
     /// <summary>升级软件；来源未知时先确认管理器</summary>
@@ -202,13 +247,26 @@ internal sealed class WpkCommands
         string? scope = null,
         string? via = null,
         bool dryRun = false,
-        [Argument] string? name = null)
+        [Argument] string? name = null
+    )
     {
         var query = RequireName("up", name, context);
         var flags = Flags(context);
-        return CommandGate.RequireDispatch().ExecuteAsync(
-            new("up", query, flags.Json, exact, ParseScope(scope), ParseVia(via), dryRun, flags.Verbose),
-            cancellationToken);
+        return CommandGate
+            .RequireDispatch()
+            .ExecuteAsync(
+                new(
+                    "up",
+                    query,
+                    flags.Json,
+                    exact,
+                    ParseScope(scope),
+                    ParseVia(via),
+                    dryRun,
+                    flags.Verbose
+                ),
+                cancellationToken
+            );
     }
 
     /// <summary>检查运行环境和信息来源</summary>
@@ -219,19 +277,40 @@ internal sealed class WpkCommands
         if (!context.InternalCommandArgs.IsEmpty || context.EscapedArguments.Length > 0)
             throw new ArgumentParseFailedException("doctor 不接受额外参数。");
         var flags = Flags(context);
-        return CommandGate.RequireDispatch().ExecuteAsync(
-            new("doctor", null, flags.Json, false, null, null, false, flags.Verbose),
-            cancellationToken);
+        return CommandGate
+            .RequireDispatch()
+            .ExecuteAsync(
+                new("doctor", null, flags.Json, false, null, null, false, flags.Verbose),
+                cancellationToken
+            );
     }
 
-    private static Task<int> Lookup(string command, string? name, bool exact, string? scope,
-        ConsoleAppContext context, CancellationToken cancellationToken)
+    private static Task<int> Lookup(
+        string command,
+        string? name,
+        bool exact,
+        string? scope,
+        ConsoleAppContext context,
+        CancellationToken cancellationToken
+    )
     {
         var query = RequireName(command, name, context);
         var flags = Flags(context);
-        return CommandGate.RequireDispatch().ExecuteAsync(
-            new(command, query, flags.Json, exact, ParseScope(scope), null, false, flags.Verbose),
-            cancellationToken);
+        return CommandGate
+            .RequireDispatch()
+            .ExecuteAsync(
+                new(
+                    command,
+                    query,
+                    flags.Json,
+                    exact,
+                    ParseScope(scope),
+                    null,
+                    false,
+                    flags.Verbose
+                ),
+                cancellationToken
+            );
     }
 
     private static GlobalFlags Flags(ConsoleAppContext context) =>
@@ -240,7 +319,8 @@ internal sealed class WpkCommands
     private static string RequireName(string command, string? name, ConsoleAppContext context)
     {
         var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(name)) parts.Add(name.Trim());
+        if (!string.IsNullOrWhiteSpace(name))
+            parts.Add(name.Trim());
         parts.AddRange(context.EscapedArguments);
         if (parts.Count == 0)
             throw new ArgumentParseFailedException($"{command} 缺少软件名称。");
@@ -253,19 +333,21 @@ internal sealed class WpkCommands
             throw new ArgumentParseFailedException($"{command} 不接受软件名称。");
     }
 
-    private static InstallScope? ParseScope(string? scope) => scope?.ToLowerInvariant() switch
-    {
-        null => null,
-        "user" => InstallScope.User,
-        "machine" => InstallScope.Machine,
-        _ => throw new ArgumentParseFailedException("--scope 必须为 user 或 machine。")
-    };
+    private static InstallScope? ParseScope(string? scope) =>
+        scope?.ToLowerInvariant() switch
+        {
+            null => null,
+            "user" => InstallScope.User,
+            "machine" => InstallScope.Machine,
+            _ => throw new ArgumentParseFailedException("--scope 必须为 user 或 machine。"),
+        };
 
-    private static PackageManagerKind? ParseVia(string? via) => via?.ToLowerInvariant() switch
-    {
-        null => null,
-        "scoop" => PackageManagerKind.Scoop,
-        "winget" => PackageManagerKind.WinGet,
-        _ => throw new ArgumentParseFailedException("--via 必须为 scoop 或 winget。")
-    };
+    private static PackageManagerKind? ParseVia(string? via) =>
+        via?.ToLowerInvariant() switch
+        {
+            null => null,
+            "scoop" => PackageManagerKind.Scoop,
+            "winget" => PackageManagerKind.WinGet,
+            _ => throw new ArgumentParseFailedException("--via 必须为 scoop 或 winget。"),
+        };
 }

@@ -1,18 +1,51 @@
 namespace Wpk.Core;
 
-public enum SourceKind { Scoop, WinGet, Registry }
-public enum PackageManagerKind { Scoop, WinGet }
-public enum InstallScope { Unknown, User, Machine }
-public enum DiagnosticSeverity { Info, Warning, Error }
+public enum SourceKind
+{
+    Scoop,
+    WinGet,
+    Registry,
+}
 
-public sealed record Diagnostic(string Source, string Code, string Message,
-    DiagnosticSeverity Severity = DiagnosticSeverity.Warning, string? Repository = null);
+public enum PackageManagerKind
+{
+    Scoop,
+    WinGet,
+}
+
+public enum InstallScope
+{
+    Unknown,
+    User,
+    Machine,
+}
+
+public enum DiagnosticSeverity
+{
+    Info,
+    Warning,
+    Error,
+}
+
+public sealed record Diagnostic(
+    string Source,
+    string Code,
+    string Message,
+    DiagnosticSeverity Severity = DiagnosticSeverity.Warning,
+    string? Repository = null
+);
+
 public sealed record Evidence(string Kind, string Location, string Description);
+
 public sealed record PortableOwnershipMarker(string PackageId, string SourceIdentifier);
 
 public sealed record UpgradeTarget(
-    PackageManagerKind Manager, string PackageId, InstallScope Scope,
-    string? Repository = null, string? Root = null);
+    PackageManagerKind Manager,
+    string PackageId,
+    InstallScope Scope,
+    string? Repository = null,
+    string? Root = null
+);
 
 /// <summary>An observation of an installation, not an assertion of its historical installer.</summary>
 public sealed record SoftwareRecord
@@ -38,32 +71,73 @@ public sealed record SoftwareRecord
     public IReadOnlyList<Evidence> Evidence { get; init; } = [];
 }
 
-public sealed record SoftwareInstance(string Id, IReadOnlyList<SoftwareRecord> Records,
-    IReadOnlyList<string> MergeReasons)
+public sealed record SoftwareInstance(
+    string Id,
+    IReadOnlyList<SoftwareRecord> Records,
+    IReadOnlyList<string> MergeReasons
+)
 {
     public string Name => Primary.Name;
-    public string? Version => Primary.Version ?? Records.Select(r => r.Version).FirstOrDefault(v => v is not null);
-    public InstallScope Scope => Records.Select(r => r.Scope).FirstOrDefault(s => s != InstallScope.Unknown);
-    public SoftwareRecord Primary => Records.OrderBy(r => r.Source switch
-    {
-        SourceKind.Scoop => 0, SourceKind.Registry => 1, _ => 2
-    }).ThenBy(r => r.Id, StringComparer.OrdinalIgnoreCase).First();
-    public IReadOnlyList<string> Directories => Records.Select(r => r.DirectoryPath)
-        .OfType<string>().Where(p => !string.IsNullOrWhiteSpace(p))
-        .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
-    public IReadOnlyList<PackageManagerKind> Owners => Records.Where(r => r.Owner.HasValue)
-        .Select(r => r.Owner!.Value).Distinct().ToArray();
+    public string? Version =>
+        Primary.Version ?? Records.Select(r => r.Version).FirstOrDefault(v => v is not null);
+    public InstallScope Scope =>
+        Records.Select(r => r.Scope).FirstOrDefault(s => s != InstallScope.Unknown);
+    public SoftwareRecord Primary =>
+        Records
+            .OrderBy(r =>
+                r.Source switch
+                {
+                    SourceKind.Scoop => 0,
+                    SourceKind.Registry => 1,
+                    _ => 2,
+                }
+            )
+            .ThenBy(r => r.Id, StringComparer.OrdinalIgnoreCase)
+            .First();
+    public IReadOnlyList<string> Directories =>
+        Records
+            .Select(r => r.DirectoryPath)
+            .OfType<string>()
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    public IReadOnlyList<PackageManagerKind> Owners =>
+        Records.Where(r => r.Owner.HasValue).Select(r => r.Owner!.Value).Distinct().ToArray();
 }
 
-public sealed record SourceResult(IReadOnlyList<SoftwareRecord> Records,
-    IReadOnlyList<Diagnostic> Diagnostics, bool Partial = false);
-public sealed record InventorySnapshot(IReadOnlyList<SoftwareInstance> Instances,
-    IReadOnlyList<Diagnostic> Diagnostics, bool Partial);
-public sealed record UpgradeDecision(bool Allowed, string Code, string Reason, UpgradeTarget? Target = null);
-public sealed record CommandSpec(string FileName, IReadOnlyList<string> Arguments,
-    IReadOnlyDictionary<string, string>? Environment = null);
-public sealed record ProcessResult(int? ExitCode, string StandardOutput, string StandardError,
-    bool TimedOut = false, bool Cancelled = false);
+public sealed record SourceResult(
+    IReadOnlyList<SoftwareRecord> Records,
+    IReadOnlyList<Diagnostic> Diagnostics,
+    bool Partial = false
+);
+
+public sealed record InventorySnapshot(
+    IReadOnlyList<SoftwareInstance> Instances,
+    IReadOnlyList<Diagnostic> Diagnostics,
+    bool Partial
+);
+
+public sealed record UpgradeDecision(
+    bool Allowed,
+    string Code,
+    string Reason,
+    UpgradeTarget? Target = null
+);
+
+public sealed record CommandSpec(
+    string FileName,
+    IReadOnlyList<string> Arguments,
+    IReadOnlyDictionary<string, string>? Environment = null
+);
+
+public sealed record ProcessResult(
+    int? ExitCode,
+    string StandardOutput,
+    string StandardError,
+    bool TimedOut = false,
+    bool Cancelled = false
+);
 
 public interface IInventorySource
 {
@@ -79,8 +153,12 @@ public interface IUpgradeAdapter
 
 public interface IProcessRunner
 {
-    Task<ProcessResult> RunAsync(CommandSpec command, TimeSpan? timeout,
-        bool streamOutput, CancellationToken cancellationToken);
+    Task<ProcessResult> RunAsync(
+        CommandSpec command,
+        TimeSpan? timeout,
+        bool streamOutput,
+        CancellationToken cancellationToken
+    );
 }
 
 public interface IDirectoryOpener

@@ -8,63 +8,131 @@ namespace Wpk.Cli;
 
 public static class ExitCodes
 {
-    public const int Success = 0, NotFound = 1, Usage = 2, Ambiguous = 3,
-        Undetermined = 4, Unavailable = 5, ExternalFailure = 6, Cancelled = 130;
+    public const int Success = 0,
+        NotFound = 1,
+        Usage = 2,
+        Ambiguous = 3,
+        Undetermined = 4,
+        Unavailable = 5,
+        ExternalFailure = 6,
+        Cancelled = 130;
 }
 
-public sealed record ResponseEnvelope(int SchemaVersion, JsonNode? Data,
-    IReadOnlyList<Diagnostic> Diagnostics, bool Partial, int ExitCode);
+public sealed record ResponseEnvelope(
+    int SchemaVersion,
+    JsonNode? Data,
+    IReadOnlyList<Diagnostic> Diagnostics,
+    bool Partial,
+    int ExitCode
+);
 
-public sealed record InstanceOutput(string Id, string Name, string? Version, InstallScope Scope,
-    IReadOnlyList<PackageManagerKind> Owners, IReadOnlyList<string> Directories,
-    IReadOnlyList<SoftwareRecord> Records, IReadOnlyList<string> MergeReasons)
+public sealed record InstanceOutput(
+    string Id,
+    string Name,
+    string? Version,
+    InstallScope Scope,
+    IReadOnlyList<PackageManagerKind> Owners,
+    IReadOnlyList<string> Directories,
+    IReadOnlyList<SoftwareRecord> Records,
+    IReadOnlyList<string> MergeReasons
+)
 {
-    public static InstanceOutput From(SoftwareInstance i) => new(i.Id, i.Name, i.Version, i.Scope,
-        i.Owners, i.Directories, i.Records, i.MergeReasons);
+    public static InstanceOutput From(SoftwareInstance i) =>
+        new(i.Id, i.Name, i.Version, i.Scope, i.Owners, i.Directories, i.Records, i.MergeReasons);
 }
 
 public sealed record VersionPayload(string Version);
+
 public sealed record HelpPayload(string Help);
+
 public sealed record DirectoryPayload(
     string InstanceId,
     string Directory,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Opened = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Opened = null
+);
+
 public sealed record DeniedPayload(string InstanceId, UpgradeDecision Decision);
+
 public sealed record UpgradePayload(
     string InstanceId,
     UpgradeDecision Decision,
     CommandSpec Command,
     bool DryRun,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ConfirmationRequired = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProcessResult? Process = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        bool? ConfirmationRequired = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        ProcessResult? Process = null
+);
 
 public static class Output
 {
-    public static string Safe(string value) => string.Concat(value.Select(c => char.IsControl(c) ? ' ' : c));
-    public static string Scope(InstallScope scope) => scope switch
-    { InstallScope.User => "user", InstallScope.Machine => "machine", _ => "unknown" };
-    public static string Owner(SoftwareInstance i) => i.Owners.Count == 0 ? "未知"
-        : string.Join(',', i.Owners.Order().Select(o => o.ToString().ToLowerInvariant()));
+    public static string Safe(string value) =>
+        string.Concat(value.Select(c => char.IsControl(c) ? ' ' : c));
 
-    public static string SerializeEnvelope(int exit, object? data, IReadOnlyList<Diagnostic> diagnostics, bool partial)
+    public static string Scope(InstallScope scope) =>
+        scope switch
+        {
+            InstallScope.User => "user",
+            InstallScope.Machine => "machine",
+            _ => "unknown",
+        };
+
+    public static string Owner(SoftwareInstance i) =>
+        i.Owners.Count == 0
+            ? "未知"
+            : string.Join(',', i.Owners.Order().Select(o => o.ToString().ToLowerInvariant()));
+
+    public static string SerializeEnvelope(
+        int exit,
+        object? data,
+        IReadOnlyList<Diagnostic> diagnostics,
+        bool partial
+    )
     {
         var node = data switch
         {
             null => null,
             JsonNode json => json,
-            InstanceOutput[] instances => JsonSerializer.SerializeToNode(instances, WpkJsonContext.Default.InstanceOutputArray),
-            InstanceOutput instance => JsonSerializer.SerializeToNode(instance, WpkJsonContext.Default.InstanceOutput),
-            DoctorReport report => JsonSerializer.SerializeToNode(report, WpkJsonContext.Default.DoctorReport),
-            VersionPayload version => JsonSerializer.SerializeToNode(version, WpkJsonContext.Default.VersionPayload),
-            HelpPayload help => JsonSerializer.SerializeToNode(help, WpkJsonContext.Default.HelpPayload),
-            DirectoryPayload directory => JsonSerializer.SerializeToNode(directory, WpkJsonContext.Default.DirectoryPayload),
-            DeniedPayload denied => JsonSerializer.SerializeToNode(denied, WpkJsonContext.Default.DeniedPayload),
-            UpgradePayload upgrade => JsonSerializer.SerializeToNode(upgrade, WpkJsonContext.Default.UpgradePayload),
-            _ => throw new InvalidOperationException($"Unsupported JSON payload type: {data.GetType()}")
+            InstanceOutput[] instances => JsonSerializer.SerializeToNode(
+                instances,
+                WpkJsonContext.Default.InstanceOutputArray
+            ),
+            InstanceOutput instance => JsonSerializer.SerializeToNode(
+                instance,
+                WpkJsonContext.Default.InstanceOutput
+            ),
+            DoctorReport report => JsonSerializer.SerializeToNode(
+                report,
+                WpkJsonContext.Default.DoctorReport
+            ),
+            VersionPayload version => JsonSerializer.SerializeToNode(
+                version,
+                WpkJsonContext.Default.VersionPayload
+            ),
+            HelpPayload help => JsonSerializer.SerializeToNode(
+                help,
+                WpkJsonContext.Default.HelpPayload
+            ),
+            DirectoryPayload directory => JsonSerializer.SerializeToNode(
+                directory,
+                WpkJsonContext.Default.DirectoryPayload
+            ),
+            DeniedPayload denied => JsonSerializer.SerializeToNode(
+                denied,
+                WpkJsonContext.Default.DeniedPayload
+            ),
+            UpgradePayload upgrade => JsonSerializer.SerializeToNode(
+                upgrade,
+                WpkJsonContext.Default.UpgradePayload
+            ),
+            _ => throw new InvalidOperationException(
+                $"Unsupported JSON payload type: {data.GetType()}"
+            ),
         };
         return JsonSerializer.Serialize(
             new ResponseEnvelope(1, node, diagnostics, partial, exit),
-            WpkJsonContext.Default.ResponseEnvelope);
+            WpkJsonContext.Default.ResponseEnvelope
+        );
     }
 }
 
@@ -81,23 +149,26 @@ internal static class LowerCaseJsonEnums
 
 internal sealed class LowerCaseInstallScopeConverter()
     : JsonStringEnumConverter<InstallScope>(LowerCaseJsonEnums.Policy);
+
 internal sealed class LowerCasePackageManagerKindConverter()
     : JsonStringEnumConverter<PackageManagerKind>(LowerCaseJsonEnums.Policy);
+
 internal sealed class LowerCaseSourceKindConverter()
     : JsonStringEnumConverter<SourceKind>(LowerCaseJsonEnums.Policy);
+
 internal sealed class LowerCaseDiagnosticSeverityConverter()
     : JsonStringEnumConverter<DiagnosticSeverity>(LowerCaseJsonEnums.Policy);
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
-    Converters =
-    [
+    Converters = [
         typeof(LowerCaseInstallScopeConverter),
         typeof(LowerCasePackageManagerKindConverter),
         typeof(LowerCaseSourceKindConverter),
-        typeof(LowerCaseDiagnosticSeverityConverter)
-    ])]
+        typeof(LowerCaseDiagnosticSeverityConverter),
+    ]
+)]
 [JsonSerializable(typeof(ResponseEnvelope))]
 [JsonSerializable(typeof(InstanceOutput))]
 [JsonSerializable(typeof(InstanceOutput[]))]

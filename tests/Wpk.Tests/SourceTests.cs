@@ -16,8 +16,9 @@ public sealed class SourceTests
         var historical = temp.Create("user/apps/tool/0.9");
         WriteScoop(current, modern);
         WriteScoop(historical, modern);
-        var result = await new ScoopSource(new(Path.Combine(temp.Root, "user"), Path.Combine(temp.Root, "global")))
-            .CollectAsync(default);
+        var result = await new ScoopSource(
+            new(Path.Combine(temp.Root, "user"), Path.Combine(temp.Root, "global"))
+        ).CollectAsync(default);
         var record = Assert.Single(result.Records);
         Assert.False(result.Partial);
         Assert.Equal("1.0", record.Version);
@@ -34,7 +35,9 @@ public sealed class SourceTests
         using var temp = new TempDirectory();
         WriteScoop(temp.Create("user/apps/tool/current"), true);
         WriteScoop(temp.Create("global/apps/tool/current"), true);
-        var result = await new ScoopSource(new(Path.Combine(temp.Root, "user"), Path.Combine(temp.Root, "global"))).CollectAsync(default);
+        var result = await new ScoopSource(
+            new(Path.Combine(temp.Root, "user"), Path.Combine(temp.Root, "global"))
+        ).CollectAsync(default);
         Assert.Equal(2, result.Records.Count);
         Assert.Contains(result.Records, r => r.Scope == InstallScope.Machine);
         Assert.Equal(2, new InstanceMerger().Merge(result.Records).Count);
@@ -50,9 +53,13 @@ public sealed class SourceTests
         WriteScoop(temp.Create("apps/good/current"), true);
         var bad = temp.Create(damage == "current" ? "apps/bad/1.0" : "apps/bad/current");
         WriteScoop(bad, true);
-        if (damage == "manifest") File.WriteAllText(Path.Combine(bad, "scoop-manifest.json"), "{");
-        if (damage == "install") File.WriteAllText(Path.Combine(bad, "scoop-install.json"), "{}");
-        var result = await new ScoopSource(new(temp.Root, Path.Combine(temp.Root, "global"))).CollectAsync(default);
+        if (damage == "manifest")
+            File.WriteAllText(Path.Combine(bad, "scoop-manifest.json"), "{");
+        if (damage == "install")
+            File.WriteAllText(Path.Combine(bad, "scoop-install.json"), "{}");
+        var result = await new ScoopSource(
+            new(temp.Root, Path.Combine(temp.Root, "global"))
+        ).CollectAsync(default);
         Assert.True(result.Partial);
         Assert.Equal("good", Assert.Single(result.Records).NativeId);
         Assert.Contains(result.Diagnostics, d => d.Code == "invalidInstallation");
@@ -65,7 +72,9 @@ public sealed class SourceTests
         var path = temp.Create("apps/tool/current");
         WriteScoop(path, false);
         File.WriteAllText(Path.Combine(path, "scoop-install.json"), "{");
-        var result = await new ScoopSource(new(temp.Root, Path.Combine(temp.Root, "global"))).CollectAsync(default);
+        var result = await new ScoopSource(
+            new(temp.Root, Path.Combine(temp.Root, "global"))
+        ).CollectAsync(default);
         Assert.Empty(result.Records);
         Assert.True(result.Partial);
     }
@@ -86,12 +95,18 @@ public sealed class SourceTests
     [Fact]
     public void RegistryDoesNotInventOfficialOrManagerOwnership()
     {
-        var record = RegistrySource.Map(Entry(new Dictionary<string, object?>
-        {
-            ["DisplayName"] = "Example", ["DisplayVersion"] = "1", ["Publisher"] = "Vendor",
-            ["UninstallString"] = @"C:\Windows\System32\msiexec.exe /x {123}",
-            ["DisplayIcon"] = @"C:\Windows\System32\msiexec.exe,0"
-        }))!;
+        var record = RegistrySource.Map(
+            Entry(
+                new Dictionary<string, object?>
+                {
+                    ["DisplayName"] = "Example",
+                    ["DisplayVersion"] = "1",
+                    ["Publisher"] = "Vendor",
+                    ["UninstallString"] = @"C:\Windows\System32\msiexec.exe /x {123}",
+                    ["DisplayIcon"] = @"C:\Windows\System32\msiexec.exe,0",
+                }
+            )
+        )!;
         Assert.Null(record.Owner);
         Assert.Null(record.UpgradeTarget);
         Assert.Null(record.DirectoryPath);
@@ -103,12 +118,18 @@ public sealed class SourceTests
     [Fact]
     public void RegistryMarkerIsOnlyEvidenceUntilCrossValidated()
     {
-        var record = RegistrySource.Map(Entry(new Dictionary<string, object?>
-        {
-            ["DisplayName"] = "Example", ["InstallLocation"] = @"C:\Apps\Example",
-            ["WinGetPackageIdentifier"] = "Vendor.App", ["WinGetSourceIdentifier"] = "source-id",
-            ["UninstallString"] = "winget uninstall --id Vendor.App"
-        }))!;
+        var record = RegistrySource.Map(
+            Entry(
+                new Dictionary<string, object?>
+                {
+                    ["DisplayName"] = "Example",
+                    ["InstallLocation"] = @"C:\Apps\Example",
+                    ["WinGetPackageIdentifier"] = "Vendor.App",
+                    ["WinGetSourceIdentifier"] = "source-id",
+                    ["UninstallString"] = "winget uninstall --id Vendor.App",
+                }
+            )
+        )!;
         Assert.NotNull(record.PortableMarker);
         Assert.Null(record.Owner);
     }
@@ -117,14 +138,37 @@ public sealed class SourceTests
     public void RegistryFiltersSystemComponentsAndNamelessRecords()
     {
         Assert.Null(RegistrySource.Map(Entry(new Dictionary<string, object?>())));
-        Assert.Null(RegistrySource.Map(Entry(new Dictionary<string, object?> { ["DisplayName"] = "Hidden", ["SystemComponent"] = 1 })));
+        Assert.Null(
+            RegistrySource.Map(
+                Entry(
+                    new Dictionary<string, object?>
+                    {
+                        ["DisplayName"] = "Hidden",
+                        ["SystemComponent"] = 1,
+                    }
+                )
+            )
+        );
     }
 
     [Fact]
     public void WinGetMappingIsRecognitionOnlyAndPreservesRepositoryAndIdentity()
     {
-        var record = WinGetSource.Map(new("Vendor.App", "Example", "1.0", "Vendor", InstallScope.User,
-            "custom repository", "source-id", null, ["P"], ["F"], "installed-id"));
+        var record = WinGetSource.Map(
+            new(
+                "Vendor.App",
+                "Example",
+                "1.0",
+                "Vendor",
+                InstallScope.User,
+                "custom repository",
+                "source-id",
+                null,
+                ["P"],
+                ["F"],
+                "installed-id"
+            )
+        );
         Assert.Null(record.Owner);
         Assert.Null(record.DirectoryPath);
         Assert.Equal("custom repository", record.UpgradeTarget!.Repository);
@@ -148,7 +192,8 @@ public sealed class SourceTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new ScoopSource(new("C:\\missing", "D:\\missing")).CollectAsync(cancellation.Token));
+            new ScoopSource(new("C:\\missing", "D:\\missing")).CollectAsync(cancellation.Token)
+        );
     }
 
     private static UninstallEntry Entry(IReadOnlyDictionary<string, object?> values) =>
@@ -156,16 +201,23 @@ public sealed class SourceTests
 
     private static void WriteScoop(string directory, bool modern)
     {
-        File.WriteAllText(Path.Combine(directory, modern ? "scoop-manifest.json" : "manifest.json"),
-            """{"version":"1.0","bin":[["tool.exe","alias"],"more.exe"]}""");
-        File.WriteAllText(Path.Combine(directory, modern ? "scoop-install.json" : "install.json"),
-            JsonSerializer.Serialize(new { bucket = "main", architecture = "64bit" }));
+        File.WriteAllText(
+            Path.Combine(directory, modern ? "scoop-manifest.json" : "manifest.json"),
+            """{"version":"1.0","bin":[["tool.exe","alias"],"more.exe"]}"""
+        );
+        File.WriteAllText(
+            Path.Combine(directory, modern ? "scoop-install.json" : "install.json"),
+            JsonSerializer.Serialize(new { bucket = "main", architecture = "64bit" })
+        );
     }
 
     private sealed class StubSource(bool broken) : IInventorySource
     {
         public string Name => broken ? "broken" : "healthy";
-        public Task<SourceResult> CollectAsync(CancellationToken cancellationToken) => broken
-            ? throw new IOException("test source denied") : Task.FromResult(new SourceResult([Fixtures.Record()], []));
+
+        public Task<SourceResult> CollectAsync(CancellationToken cancellationToken) =>
+            broken
+                ? throw new IOException("test source denied")
+                : Task.FromResult(new SourceResult([Fixtures.Record()], []));
     }
 }
