@@ -237,7 +237,7 @@ internal sealed class WpkCommands
     /// <param name="name">软件名称、包 ID 或实例 ID；多词名称请加引号</param>
     /// <param name="exact">只匹配完整名称或 ID</param>
     /// <param name="scope">安装范围：user 或 machine</param>
-    /// <param name="via">明确选择 scoop 或 winget，仅授权本次升级</param>
+    /// <param name="via">明确选择 scoop、winget、npm、uv 或 dotnet，仅授权本次升级</param>
     /// <param name="dryRun">只预览目标和命令，不确认或执行</param>
     [Command("up|update|upgrade")]
     public Task<int> Upgrade(
@@ -348,6 +348,11 @@ internal sealed class WpkCommands
             null => null,
             "scoop" => PackageManagerKind.Scoop,
             "winget" => PackageManagerKind.WinGet,
-            _ => throw new ArgumentParseFailedException("--via 必须为 scoop 或 winget。"),
+            "npm" => PackageManagerKind.Npm,
+            "uv" => PackageManagerKind.Uv,
+            "dotnet" => PackageManagerKind.Dotnet,
+            _ => throw new ArgumentParseFailedException(
+                "--via 必须为 scoop、winget、npm、uv 或 dotnet。"
+            ),
         };
 }

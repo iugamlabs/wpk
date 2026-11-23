@@ -86,13 +86,15 @@ public sealed class EnvironmentDoctor(IProcessRunner runner, ScoopSettings? scoo
                 checks.Add(new("wingetCli", "warning", e.Message));
             }
         }
-        foreach (var source in new[] { "scoop", "winget", "registry" })
+        foreach (var source in new[] { "scoop", "winget", "registry", "npm", "uv", "dotnet" })
         {
             var diagnostics = snapshot.Diagnostics.Where(d => d.Source == source).ToArray();
             checks.Add(
                 new(
                     source + "Inventory",
-                    diagnostics.Length == 0 ? "ok" : "warning",
+                    diagnostics.Length == 0 ? "ok"
+                        : diagnostics.All(d => d.Code == "managerUnavailable") ? "info"
+                        : "warning",
                     diagnostics.Length == 0
                         ? "采集成功"
                         : string.Join("；", diagnostics.Select(d => d.Message))

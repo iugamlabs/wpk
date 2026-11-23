@@ -32,6 +32,18 @@ catch (Exception e)
     sources.Add(new UnavailableSource("scoop", e.Message));
 }
 var runner = new ProcessRunner();
+foreach (
+    var tools in new GlobalToolSource[]
+    {
+        new NpmSource(runner),
+        new UvToolSource(runner),
+        new DotnetToolSource(runner),
+    }
+)
+{
+    sources.Add(tools);
+    adapters.Add(tools);
+}
 var doctor = new EnvironmentDoctor(runner, settings);
 var terminal = new TerminalContext(
     Console.Out,

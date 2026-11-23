@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Wpk.Core;
 
 public enum SourceKind
@@ -5,12 +7,27 @@ public enum SourceKind
     Scoop,
     WinGet,
     Registry,
+    Npm,
+    Uv,
+    Dotnet,
 }
 
 public enum PackageManagerKind
 {
     Scoop,
     WinGet,
+    Npm,
+    Uv,
+    Dotnet,
+}
+
+public static class PackageManagers
+{
+    public static bool IsGlobalTool(this PackageManagerKind manager) =>
+        manager is PackageManagerKind.Npm or PackageManagerKind.Uv or PackageManagerKind.Dotnet;
+
+    public static string Key(this PackageManagerKind manager) =>
+        manager.ToString().ToLowerInvariant();
 }
 
 public enum InstallScope
@@ -45,7 +62,17 @@ public sealed record UpgradeTarget(
     InstallScope Scope,
     string? Repository = null,
     string? Root = null
-);
+)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Executable { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EntryPoint { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BinDirectory { get; init; }
+}
 
 /// <summary>An observation of an installation, not an assertion of its historical installer.</summary>
 public sealed record SoftwareRecord

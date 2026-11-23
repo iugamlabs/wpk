@@ -543,11 +543,11 @@ public sealed class CliApplication
             return decision;
         var target = decision.Target!;
         var incomplete = snapshot.Diagnostics.Any(d =>
-            target.Manager == PackageManagerKind.Scoop
-                ? d.Source == "scoop"
-                : d.Source == "registry"
+            target.Manager == PackageManagerKind.WinGet
+                ? d.Source == "registry"
                     || d.Source == "winget"
                         && (d.Repository is null || Identity.Same(d.Repository, target.Repository))
+                : d.Source == target.Manager.Key() && d.Code != "managerUnavailable"
         );
         if (snapshot.Partial && (snapshot.Diagnostics.Count == 0 || incomplete))
             return new(

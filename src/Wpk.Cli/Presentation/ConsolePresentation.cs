@@ -196,6 +196,8 @@ public sealed class SpectreRenderer(IAnsiConsole console, IAnsiConsole error, bo
         Message(
             $"升级方式：{target.Manager} · {target.PackageId} · {Output.Scope(target.Scope)} · {target.Repository ?? "默认仓库"}"
         );
+        if (target.Manager.IsGlobalTool())
+            Message($"管理目录：{target.Root}");
         Message(
             preview.OriginUnknown
                 ? "安装来源未知；WinGet 识别不证明历史安装渠道。"
@@ -234,7 +236,9 @@ public sealed class SpectreRenderer(IAnsiConsole console, IAnsiConsole error, bo
             );
             error.WriteLine();
         }
-        var warnings = diagnostics.Where(d => d.Severity != DiagnosticSeverity.Error).ToArray();
+        var warnings = diagnostics
+            .Where(d => d.Severity != DiagnosticSeverity.Error && d.Code != "managerUnavailable")
+            .ToArray();
         if (warnings.Length == 0 || verbose || doctor)
             return;
         var sources = string.Join(", ", warnings.Select(d => d.Repository ?? d.Source).Distinct());

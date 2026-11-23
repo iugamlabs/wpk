@@ -86,6 +86,12 @@ public sealed class InstanceMerger
 
     private static bool Compatible(SoftwareRecord a, SoftwareRecord b)
     {
+        // A managed tool is identified by its original manager, root, and package ID.
+        if (
+            a.Owner is { } left && left.IsGlobalTool()
+            || b.Owner is { } right && right.IsGlobalTool()
+        )
+            return false;
         if (
             a.Scope != InstallScope.Unknown
             && b.Scope != InstallScope.Unknown

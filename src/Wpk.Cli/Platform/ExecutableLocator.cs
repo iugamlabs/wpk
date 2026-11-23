@@ -2,7 +2,7 @@ namespace Wpk.Cli.Platform;
 
 public static class ExecutableLocator
 {
-    public static string? Find(string name)
+    public static string? Find(params string[] names)
     {
         // Do not search the current directory implicitly.
         foreach (
@@ -18,9 +18,12 @@ public static class ExecutableLocator
                 var directory = Environment.ExpandEnvironmentVariables(folder.Trim().Trim('"'));
                 if (!Path.IsPathFullyQualified(directory))
                     continue;
-                var path = Path.Combine(directory, name);
-                if (File.Exists(path))
-                    return path;
+                foreach (var name in names)
+                {
+                    var path = Path.Combine(directory, name);
+                    if (File.Exists(path))
+                        return path;
+                }
             }
             catch (Exception e)
                 when (e is ArgumentException or IOException or UnauthorizedAccessException) { }

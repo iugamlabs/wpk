@@ -38,8 +38,18 @@ public static class UpgradePlanner
                 "存在多个管理器包或仓库匹配，无法保证唯一升级目标。"
             );
         var target = targets[0];
-        if (target.Scope == InstallScope.Unknown)
+        if (target.Scope == InstallScope.Unknown && target.Manager != PackageManagerKind.Npm)
             return Deny("unknownScope", "安装范围未知，无法保证升级只影响当前实例。");
+        if (target.Manager.IsGlobalTool())
+        {
+            if (owners.Count == 0)
+                return Deny("unprovenGlobalTool", "缺少全局工具的安装归属证据。");
+            if (
+                Identity.PathKey(target.Root) is null
+                || Identity.PathKey(target.Executable) is null
+            )
+                return Deny("unknownToolEnvironment", "全局工具的管理环境未知，无法精确升级。");
+        }
         if (
             target.Manager == PackageManagerKind.WinGet
             && string.IsNullOrWhiteSpace(target.Repository)
@@ -55,11 +65,7 @@ public static class UpgradePlanner
                     r.UpgradeTarget is { } other
                     && other.Manager == target.Manager
                     && Identity.Same(other.PackageId, target.PackageId)
-                    && (other.Scope == InstallScope.Unknown || other.Scope == target.Scope)
-                    && (
-                        target.Manager == PackageManagerKind.Scoop
-                        || Identity.Same(other.Repository, target.Repository)
-                    )
+                    && SameManagerLocation(target, other)
                 )
         )
             return Deny("ambiguousNativeTarget", "另一个安装实例也会匹配此管理器命令，拒绝执行。");
@@ -101,6 +107,20 @@ public static class UpgradePlanner
         before
             .Records.OrderBy(r => r.Id)
             .SequenceEqual(after.Records.OrderBy(r => r.Id), RecordComparer.Instance);
+
+    private static bool SameManagerLocation(UpgradeTarget target, UpgradeTarget other)
+    {
+        if (target.Manager.IsGlobalTool())
+        {
+            var otherRoot = Identity.PathKey(other.Root);
+            return otherRoot is null || Identity.Same(Identity.PathKey(target.Root), otherRoot);
+        }
+        return (other.Scope == InstallScope.Unknown || other.Scope == target.Scope)
+            && (
+                target.Manager == PackageManagerKind.Scoop
+                || Identity.Same(other.Repository, target.Repository)
+            );
+    }
 
     private static UpgradeDecision Deny(string code, string reason) => new(false, code, reason);
 
