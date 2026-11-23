@@ -50,6 +50,18 @@ CLI 栈：ConsoleAppFramework 5（源生成解析）+ Spectre.Console（人类�
 
 项目最低 Windows API 版本为 10.0.19041；框架依赖运行仍需满足 .NET 10 的支持要求。当前发布、CI 和测试目标为 `win-x64`，其他架构尚未验收。
 
+## 代码格式化
+
+仓库通过 .NET 本地工具清单固定 CSharpier 版本。在仓库根目录执行以下命令还原工具、格式化 C# 源码和 .NET 项目文件，并检查格式。
+
+```powershell
+dotnet tool restore
+dotnet csharpier format .
+dotnet csharpier check .
+```
+
+Windows CI 在发布前执行同一条检查命令。格式有差异时，检查失败。
+
 ## 测试与验收
 
 自动化测试覆盖新旧 Scoop 元数据、损坏记录、活动版本、多来源去重与误合并、搜索和歧义、升级别名与完整包 ID、确认/拒绝/取消及再次验证、JSON、窄屏和中文、颜色降级、字面量进程参数、大量 stdout/stderr、超时和取消。界面测试使用 Spectre 测试控制台；升级及目录打开使用替身；进程测试只运行临时 PowerShell 辅助脚本。
